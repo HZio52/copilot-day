@@ -349,6 +349,15 @@ def _styles() -> None:
             border-color: var(--ink); background: #292d26; color: var(--acid);
             box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
         }
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"] {
+            min-height: 3rem; border: 1px solid var(--ink); border-radius: 7px;
+            background: var(--ink); color: var(--acid);
+            font: 800 .72rem/1.2 monospace; letter-spacing: .08em;
+        }
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"]:hover {
+            border-color: var(--ink); background: #292d26; color: var(--acid);
+            box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
+        }
         .concept-card {
             position: relative; overflow: hidden; margin: .65rem 0 1rem;
             padding: clamp(1.35rem, 3.5vw, 2.7rem); border: 1px solid var(--ink);
@@ -564,6 +573,7 @@ def _render_concept(concept: dict[str, Any]) -> None:
         f'<div class="callout" style="margin-top:1rem"><strong>Design instinct /</strong> &nbsp;{_escape(concept["vibe_note"])}</div>',
         unsafe_allow_html=True,
     )
+    blueprint = blueprint_markdown(concept)
     col_copy, col_download = st.columns([1.7, 1], vertical_alignment="center")
     with col_copy:
         st.markdown(
@@ -573,12 +583,16 @@ def _render_concept(concept: dict[str, Any]) -> None:
     with col_download:
         safe_name = re.sub(r"[^a-z0-9]+", "-", concept["name"].lower()).strip("-")
         st.download_button(
-            "DOWNLOAD THE BUILD CARD",
-            data=blueprint_markdown(concept),
+            "DOWNLOAD BUILD CARD",
+            data=blueprint.encode("utf-8"),
             file_name=f"{safe_name or 'fusion'}-build-card.md",
             mime="text/markdown",
+            on_click="ignore",
+            type="primary",
             use_container_width=True,
         )
+    with st.expander("Preview or copy the Markdown card"):
+        st.code(blueprint, language="markdown")
 
 
 def run() -> None:
