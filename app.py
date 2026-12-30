@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import re
@@ -202,6 +203,16 @@ def _escape(value: str) -> str:
     return html.escape(value, quote=True)
 
 
+def _markdown_download_link(markdown: str, filename: str) -> str:
+    encoded = base64.b64encode(markdown.encode("utf-8")).decode("ascii")
+    safe_filename = _escape(filename)
+    return (
+        f'<a class="download-card-link" href="data:text/markdown;charset=utf-8;base64,{encoded}" '
+        f'download="{safe_filename}" aria-label="Download {safe_filename}">'
+        "DOWNLOAD BUILD CARD</a>"
+    )
+
+
 def _styles() -> None:
     st.markdown(
         """
@@ -330,12 +341,12 @@ def _styles() -> None:
             min-height: 2.85rem; border-color: #c9c9bd; border-radius: 7px;
             background: #fffefa;
         }
-        [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
+        [data-testid="stButton"] button {
             min-height: 2.8rem; border: 1px solid var(--ink); border-radius: 7px;
             background: transparent; color: var(--ink); font: 700 .68rem/1.2 monospace;
             letter-spacing: .08em; transition: transform .16s ease, box-shadow .16s ease;
         }
-        [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
+        [data-testid="stButton"] button:hover {
             border-color: var(--ink); background: #fffefa; color: var(--ink);
             box-shadow: 3px 3px 0 var(--ink); transform: translate(-2px,-2px);
         }
@@ -349,15 +360,18 @@ def _styles() -> None:
             border-color: var(--ink); background: #292d26; color: var(--acid);
             box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
         }
-        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"] {
-            min-height: 3rem; border: 1px solid var(--ink); border-radius: 7px;
+        .download-card-link {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 3rem; padding: .75rem; border: 1px solid var(--ink); border-radius: 7px;
             background: var(--ink); color: var(--acid);
-            font: 800 .72rem/1.2 monospace; letter-spacing: .08em;
+            font: 800 .72rem/1.2 monospace; letter-spacing: .08em; text-align: center;
+            text-decoration: none; transition: transform .16s ease, box-shadow .16s ease;
         }
-        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"]:hover {
-            border-color: var(--ink); background: #292d26; color: var(--acid);
+        .download-card-link:hover, .download-card-link:focus-visible {
+            background: #292d26; color: var(--acid); text-decoration: none;
             box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
         }
+        .download-card-link:focus-visible { outline: 2px solid #687e36; outline-offset: 3px; }
         .concept-card {
             position: relative; display: grid;
             grid-template-columns: minmax(0, 1.45fr) minmax(220px, .8fr);
@@ -659,14 +673,12 @@ def _render_concept(concept: dict[str, Any]) -> None:
         )
     with col_download:
         safe_name = re.sub(r"[^a-z0-9]+", "-", concept["name"].lower()).strip("-")
-        st.download_button(
-            "DOWNLOAD BUILD CARD",
-            data=blueprint.encode("utf-8"),
-            file_name=f"{safe_name or 'fusion'}-build-card.md",
-            mime="text/markdown",
-            on_click="ignore",
-            type="primary",
-            use_container_width=True,
+        st.markdown(
+            _markdown_download_link(
+                blueprint,
+                f"{safe_name or 'fusion'}-build-card.md",
+            ),
+            unsafe_allow_html=True,
         )
     with st.expander("Preview or copy the Markdown card"):
         st.code(blueprint, language="markdown")

@@ -1,9 +1,11 @@
+import base64
 import unittest
 
 from app import (
     DEFAULT_FRICTION,
     DEFAULT_SPARK,
     SCOPES,
+    _markdown_download_link,
     blueprint_markdown,
     make_concept,
 )
@@ -53,6 +55,16 @@ class MakeConceptTests(unittest.TestCase):
         self.assertIn("## The 30-second demo", blueprint)
         first_title, first_description = concept["build"][0]
         self.assertIn(f"- [ ] **{first_title}:** {first_description}", blueprint)
+
+    def test_download_link_has_markdown_filename_and_exact_content(self):
+        markdown = "# Soft Signal\n\nA small idea.\n"
+        link = _markdown_download_link(markdown, "soft-signal-build-card.md")
+
+        self.assertIn('download="soft-signal-build-card.md"', link)
+        encoded = link.split(
+            'href="data:text/markdown;charset=utf-8;base64,', 1
+        )[1].split('"', 1)[0]
+        self.assertEqual(base64.b64decode(encoded).decode("utf-8"), markdown)
 
 
 if __name__ == "__main__":
