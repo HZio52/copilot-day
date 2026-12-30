@@ -359,19 +359,32 @@ def _styles() -> None:
             box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
         }
         .concept-card {
-            position: relative; overflow: hidden; margin: .65rem 0 1rem;
-            padding: clamp(1.35rem, 3.5vw, 2.7rem); border: 1px solid var(--ink);
-            border-radius: 10px; background: #fffefa;
+            position: relative; display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(220px, .8fr);
+            gap: clamp(1.25rem, 3vw, 2rem); overflow: hidden; margin: .65rem 0 1rem;
+            padding: clamp(1.35rem, 3vw, 2.2rem); border: 1px solid var(--ink);
+            border-radius: 12px;
+            background: radial-gradient(ellipse at 100% 0, rgba(169,152,255,.15), transparent 36%), #fffefa;
         }
         .concept-card::after {
-            content: ""; position: absolute; width: 190px; height: 190px; right: -85px; top: -95px;
+            content: ""; position: absolute; z-index: 0; width: 190px; height: 190px; right: -100px; top: -110px;
             border: 1px solid rgba(23,25,22,.12); border-radius: 50%;
             box-shadow: 0 0 0 18px rgba(23,25,22,.025), 0 0 0 38px rgba(23,25,22,.02);
         }
+        .concept-main, .concept-panel { position: relative; z-index: 1; min-width: 0; }
         .concept-meta {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
             gap: .5rem; color: #667e35; font: 700 .64rem/1.2 monospace;
             letter-spacing: .12em; text-transform: uppercase;
+        }
+        .concept-meta span:first-child { display: inline-flex; align-items: center; gap: .45rem; }
+        .concept-meta span:first-child::before {
+            content: ""; width: .45rem; height: .45rem; border: 1px solid var(--ink);
+            border-radius: 50%; background: var(--acid);
+        }
+        .scope-badge {
+            padding: .35rem .58rem; border: 1px solid #d5d6cb; border-radius: 99px;
+            background: #fffefa; color: #42473e; font-size: .58rem;
         }
         .concept-title {
             position: relative; z-index: 1; margin: 1rem 0 .15rem; color: var(--ink);
@@ -383,28 +396,73 @@ def _styles() -> None:
             font: italic 1.1rem/1.4 Georgia, serif;
         }
         .concept-copy {
-            max-width: 47rem; margin: 0; color: #252820;
-            font: 400 1.02rem/1.65 Arial, sans-serif;
+            max-width: 38rem; margin: 0; color: #343830;
+            font: 400 .96rem/1.65 Arial, sans-serif;
         }
-        .ingredient-row { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.55rem; }
-        .ingredient {
-            padding: .4rem .65rem; border: 1px solid #d5d6cb; border-radius: 99px;
-            color: #42473e; background: #f8f7f1;
-            font: 600 .65rem/1.2 monospace;
+        .concept-panel {
+            align-self: stretch; padding: 1rem; border: 1px solid #e0dfd6;
+            border-radius: 9px; background: #f0efe7;
         }
-        .ingredient strong { color: #687e36; font-weight: 800; }
+        .concept-panel-kicker {
+            margin-bottom: .75rem; color: #62675e;
+            font: 700 .6rem/1.2 monospace; letter-spacing: .11em; text-transform: uppercase;
+        }
+        .recipe-ingredient {
+            padding: .72rem .78rem; border: 1px solid #deded4;
+            border-radius: 7px; background: #fffefa;
+        }
+        .recipe-label {
+            display: block; color: #6b7f3b;
+            font: 700 .58rem/1.2 monospace; letter-spacing: .1em; text-transform: uppercase;
+        }
+        .recipe-value {
+            display: block; margin-top: .3rem; color: var(--ink);
+            font: 700 .83rem/1.35 Arial, sans-serif; overflow-wrap: anywhere;
+        }
+        .recipe-plus {
+            display: grid; place-items: center; width: 1.45rem; height: 1.45rem;
+            margin: -.18rem auto; border: 1px solid var(--ink); border-radius: 50%;
+            background: var(--acid); color: var(--ink); font: 700 .8rem/1 monospace;
+        }
+        .recipe-vibe {
+            display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+            margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #d6d5ca;
+        }
+        .recipe-vibe span:first-child {
+            color: #62675e; font: 700 .58rem/1.2 monospace;
+            letter-spacing: .1em; text-transform: uppercase;
+        }
+        .recipe-vibe span:last-child {
+            color: var(--ink); font: 700 .7rem/1.2 Arial, sans-serif; text-align: right;
+        }
         .mini-card {
-            height: 100%; min-height: 132px; padding: 1rem 1rem 1.05rem;
-            border: 1px solid var(--line); border-radius: 8px; background: rgba(255,254,250,.7);
+            min-height: 158px; padding: 1rem 1.05rem;
+            border: 1px solid var(--line); border-radius: 9px; background: #fffefa;
+            transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+        }
+        .mini-card-top {
+            display: flex; align-items: center; justify-content: space-between; gap: .6rem;
         }
         .mini-number {
-            color: #718642; font: 700 .63rem/1 monospace; letter-spacing: .1em;
+            display: grid; place-items: center; width: 2rem; height: 2rem;
+            border-radius: 50%; background: #edf2df; color: #617736;
+            font: 800 .7rem/1 monospace;
+        }
+        .mini-kind {
+            color: #6b7f3b; font: 700 .58rem/1.2 monospace;
+            letter-spacing: .1em; text-transform: uppercase;
         }
         .mini-title {
-            margin: .75rem 0 .45rem; color: var(--ink);
-            font: 800 .95rem/1.2 Arial, sans-serif; letter-spacing: -.025em;
+            margin: 1rem 0 .42rem; color: var(--ink);
+            font: 800 1.05rem/1.2 Arial, sans-serif; letter-spacing: -.035em;
         }
-        .mini-copy { color: #62675e; font: 400 .8rem/1.5 Arial, sans-serif; }
+        .mini-copy { color: #5d6259; font: 400 .82rem/1.55 Arial, sans-serif; }
+        @media (hover: hover) {
+            .mini-card:hover {
+                transform: translateY(-3px); border-color: #9db95c;
+                box-shadow: 0 10px 24px rgba(23,25,22,.07);
+            }
+        }
         .feature-grid, .plan-grid, .demo-board {
             display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem;
         }
@@ -464,6 +522,11 @@ def _styles() -> None:
             .section-heading { align-items: flex-start; }
             .section-aside { max-width: 8rem; }
             .feature-grid, .plan-grid, .demo-board { grid-template-columns: 1fr; }
+            .concept-card { grid-template-columns: 1fr; gap: 1.1rem; }
+            .concept-panel { display: grid; grid-template-columns: minmax(0, 1fr) 1.45rem minmax(0, 1fr); gap: .45rem; }
+            .concept-panel-kicker, .recipe-vibe { grid-column: 1 / -1; }
+            .recipe-plus { align-self: center; margin: 0 auto; }
+            .mini-card { min-height: 0; }
             .plan-card, .demo-step { min-height: 0; }
             .demo-board { padding: .7rem; }
             .footer-note { flex-direction: column; gap: .2rem; }
@@ -490,9 +553,10 @@ def _render_concept(concept: dict[str, Any]) -> None:
     )
 
     features_html = "".join(
-        f'<div class="mini-card"><div class="mini-number">MOVE / {index:02d}</div>'
-        f'<div class="mini-title">{_escape(title)}</div>'
-        f'<div class="mini-copy">{_escape(description)}</div></div>'
+        f'<article class="mini-card"><div class="mini-card-top">'
+        f'<span class="mini-number">{index:02d}</span><span class="mini-kind">CORE MOVE</span></div>'
+        f'<h3 class="mini-title">{_escape(title)}</h3>'
+        f'<p class="mini-copy">{_escape(description)}</p></article>'
         for index, (title, description) in enumerate(concept["features"], start=1)
     )
     plan_stages = ("FIRST SLICE", "ADD NEXT", "TEST IT")
@@ -516,17 +580,30 @@ def _render_concept(concept: dict[str, Any]) -> None:
     st.markdown(
         f"""
         <article class="concept-card">
-            <div class="concept-meta">
-                <span>FUSION / {concept["id"]}</span>
-                <span>{_escape(concept["scope"])}</span>
+            <div class="concept-main">
+                <div class="concept-meta">
+                    <span>FUSION / {concept["id"]}</span>
+                    <span class="scope-badge">{_escape(concept["scope"])}</span>
+                </div>
+                <h2 class="concept-title">{_escape(concept["name"])}</h2>
+                <p class="concept-tagline">{_escape(concept["tagline"])}</p>
+                <p class="concept-copy">{_escape(concept["shape"])}</p>
             </div>
-            <h2 class="concept-title">{_escape(concept["name"])}</h2>
-            <p class="concept-tagline">{_escape(concept["tagline"])}</p>
-            <p class="concept-copy">{_escape(concept["shape"])}</p>
-            <div class="ingredient-row">
-                <span class="ingredient"><strong>SPARK</strong> &nbsp;{_escape(concept["spark"])}</span>
-                <span class="ingredient"><strong>FRICTION</strong> &nbsp;{_escape(concept["friction"])}</span>
-                <span class="ingredient"><strong>VIBE</strong> &nbsp;{_escape(concept["vibe"])}</span>
+            <aside class="concept-panel" aria-label="Idea ingredients">
+                <div class="concept-panel-kicker">Your ingredients</div>
+                <div class="recipe-ingredient">
+                    <span class="recipe-label">Your spark</span>
+                    <span class="recipe-value">{_escape(concept["spark"])}</span>
+                </div>
+                <div class="recipe-plus" aria-hidden="true">+</div>
+                <div class="recipe-ingredient">
+                    <span class="recipe-label">Everyday friction</span>
+                    <span class="recipe-value">{_escape(concept["friction"])}</span>
+                </div>
+                <div class="recipe-vibe">
+                    <span>Design vibe</span>
+                    <span>{_escape(concept["vibe"])}</span>
+                </div>
             </div>
         </article>
         <div class="section-kicker" style="margin:1.55rem 0 .7rem">THREE USEFUL MOVES</div>
