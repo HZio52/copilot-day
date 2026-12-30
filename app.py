@@ -1,0 +1,655 @@
+from __future__ import annotations
+
+import hashlib
+import html
+import re
+from typing import Any
+
+import streamlit as st
+
+
+DEFAULT_SPARK = "tiny rituals"
+DEFAULT_FRICTION = "lonely commutes"
+
+VIBES = ("Useful weird", "Quietly delightful", "Bright and bold")
+SCOPES = ("Weekend", "2-week sprint", "Big vision")
+
+CONCEPTS: tuple[dict[str, Any], ...] = (
+    {
+        "name": "Pocket Observatory",
+        "tagline": "Find a little wonder in the in-between.",
+        "shape": (
+            "A pocket-sized field guide for people dealing with {friction}, "
+            "with {spark} as its secret ingredient."
+        ),
+        "features": (
+            ("Catch the moment", "Save a tiny note, photo, or place when the day shifts."),
+            ("Build your field guide", "Watch small moments become a personal collection."),
+            ("Pass it forward", "Send one bright spot to someone who could use it."),
+        ),
+        "demo": (
+            "Start with one familiar moment of {friction}.",
+            "Add a small detail borrowed from {spark}.",
+            "See the ordinary moment become worth keeping.",
+        ),
+    },
+    {
+        "name": "Soft Signal",
+        "tagline": "A kinder nudge, right when you need one.",
+        "shape": (
+            "A gentle reset button that offers a short break inspired by {spark} "
+            "when people are dealing with {friction}."
+        ),
+        "features": (
+            ("Name the moment", "Pick the everyday situation that is taking up space."),
+            ("Choose a reset", "Get one small, doable action shaped by your interests."),
+            ("Notice what helps", "Keep a private trail of the resets that actually land."),
+        ),
+        "demo": (
+            "Tap a moment that tends to feel like {friction}.",
+            "Choose a tiny reset with the flavor of {spark}.",
+            "Leave with one action small enough to try now.",
+        ),
+    },
+    {
+        "name": "Sidequest Club",
+        "tagline": "Give the boring bits a better side plot.",
+        "shape": (
+            "A tiny daily game that turns dealing with {friction} into a side "
+            "quest, with {spark} as the unexpected power-up."
+        ),
+        "features": (
+            ("Draw a side quest", "Get one playful challenge matched to the moment."),
+            ("Collect tiny wins", "Turn finished quests into a growing badge shelf."),
+            ("Bring a friend", "Trade a challenge with someone on the same wavelength."),
+        ),
+        "demo": (
+            "Draw a quest for a moment of {friction}.",
+            "Complete it with a twist from {spark}.",
+            "Unlock a tiny win and send the next quest to a friend.",
+        ),
+    },
+    {
+        "name": "Good Detour",
+        "tagline": "Make room for the route you did not plan.",
+        "shape": (
+            "A community-made map of small detours inspired by {spark}, "
+            "for people navigating {friction}."
+        ),
+        "features": (
+            ("Find a nearby detour", "Browse small, human-recommended ways to shift the mood."),
+            ("Leave a marker", "Add one useful detail for the next person passing through."),
+            ("Follow a feeling", "Filter the map for the kind of moment you need."),
+        ),
+        "demo": (
+            "Open the map near a place connected to {friction}.",
+            "Find a nearby marker inspired by {spark}.",
+            "Try the detour and leave a note for the next person.",
+        ),
+    },
+    {
+        "name": "Tiny Broadcast",
+        "tagline": "Send the good part of today a little further.",
+        "shape": (
+            "A pocket audio postcard maker that captures the mood of {friction} "
+            "in a moment layered with {spark}."
+        ),
+        "features": (
+            ("Record a detail", "Capture a short sound, thought, or voice note."),
+            ("Add a little color", "Pair the recording with a cue from your favorite thing."),
+            ("Send a postcard", "Share a small, human moment without a full social feed."),
+        ),
+        "demo": (
+            "Record ten seconds from a moment of {friction}.",
+            "Layer in one cue inspired by {spark}.",
+            "Send the tiny audio postcard to one person.",
+        ),
+    },
+)
+
+BUILD_PLANS = {
+    "Weekend": (
+        "One screen to capture a moment",
+        "A short list of three useful examples",
+        "A shareable result card",
+    ),
+    "Two-week sprint": (
+        "A focused capture flow with saved entries",
+        "A simple filter for the moments that matter",
+        "A small test with five real people",
+    ),
+    "Big vision": (
+        "A thoughtful onboarding and personal profile",
+        "A flexible library of community contributions",
+        "A privacy-first feedback loop for what works",
+    ),
+}
+
+VIBE_NOTES = {
+    "Useful weird": "Keep one surprising detail; make the rest effortless.",
+    "Quietly delightful": "Make the interface feel calm, warm, and easy to return to.",
+    "Bright and bold": "Give the idea a clear social hook and a moment worth sharing.",
+}
+
+
+def _clean(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def make_concept(
+    spark: str,
+    friction: str,
+    vibe: str = VIBES[0],
+    scope: str = SCOPES[0],
+) -> dict[str, Any]:
+    """Create a stable, local-only concept from two user-supplied ingredients."""
+    clean_spark = _clean(spark)
+    clean_friction = _clean(friction)
+    if not clean_spark or not clean_friction:
+        raise ValueError("Both ingredients need a little something in them.")
+    if vibe not in VIBES or scope not in SCOPES:
+        raise ValueError("Choose a vibe and build scope from the available options.")
+
+    seed = "\x1f".join((clean_spark.casefold(), clean_friction.casefold(), vibe, scope))
+    digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
+    recipe = CONCEPTS[int(digest[:8], 16) % len(CONCEPTS)]
+
+    return {
+        "name": recipe["name"],
+        "tagline": recipe["tagline"],
+        "spark": clean_spark,
+        "friction": clean_friction,
+        "vibe": vibe,
+        "scope": scope,
+        "shape": recipe["shape"].format(spark=clean_spark, friction=clean_friction),
+        "features": recipe["features"],
+        "demo": tuple(
+            step.format(spark=clean_spark, friction=clean_friction)
+            for step in recipe["demo"]
+        ),
+        "build": BUILD_PLANS[scope],
+        "vibe_note": VIBE_NOTES[vibe],
+        "id": digest[:6].upper(),
+    }
+
+
+def blueprint_markdown(concept: dict[str, Any]) -> str:
+    feature_lines = "\n".join(
+        f"- **{title}:** {description}" for title, description in concept["features"]
+    )
+    demo_lines = "\n".join(
+        f"{index}. {step}" for index, step in enumerate(concept["demo"], start=1)
+    )
+    build_lines = "\n".join(f"- [ ] {step}" for step in concept["build"])
+    return (
+        f"# {concept['name']}\n\n"
+        f"> {concept['tagline']}\n\n"
+        f"**The fusion:** {concept['spark']} × {concept['friction']}\n\n"
+        f"## The idea\n\n{concept['shape']}\n\n"
+        f"## Three useful moves\n\n{feature_lines}\n\n"
+        f"## The 30-second demo\n\n{demo_lines}\n\n"
+        f"## First build: {concept['scope']}\n\n{build_lines}\n\n"
+        f"**Design note:** {concept['vibe_note']}\n"
+    )
+
+
+def _escape(value: str) -> str:
+    return html.escape(value, quote=True)
+
+
+def _styles() -> None:
+    st.markdown(
+        """
+        <style>
+        :root {
+            --paper: #f5f3ed;
+            --ink: #171916;
+            --muted: #656960;
+            --line: #d9d8cf;
+            --acid: #c9f36a;
+            --violet: #a998ff;
+            --orange: #ff765e;
+        }
+        .stApp { background: var(--paper); color: var(--ink); }
+        [data-testid="stHeader"] { background: transparent; }
+        [data-testid="stMainBlockContainer"] {
+            max-width: 1220px;
+            padding: 2.15rem 2.1rem 5rem;
+        }
+        #MainMenu, footer { visibility: hidden; }
+        .brand-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 1.35rem; border-bottom: 1px solid var(--line);
+        }
+        .brand-lockup { display: flex; align-items: center; gap: .75rem; }
+        .brand-mark {
+            display: grid; place-items: center; width: 2.3rem; height: 2.3rem;
+            border-radius: 50%; background: var(--ink); color: var(--acid);
+            font: 800 1rem/1 Arial, sans-serif; transform: rotate(-8deg);
+        }
+        .brand-name {
+            color: var(--ink); font: 900 1.12rem/1 Arial, sans-serif;
+            letter-spacing: -.055em;
+        }
+        .brand-sub {
+            color: var(--muted); font: 600 .58rem/1.3 monospace;
+            letter-spacing: .12em; text-transform: uppercase; margin-top: .22rem;
+        }
+        .top-stamp {
+            color: var(--muted); font: 600 .66rem/1.2 monospace;
+            letter-spacing: .12em; text-align: right; text-transform: uppercase;
+        }
+        .hero-copy { padding: 2.3rem 0 1.4rem; }
+        .eyebrow, .section-kicker {
+            color: #5d6753; font: 700 .68rem/1.35 monospace;
+            letter-spacing: .13em; text-transform: uppercase;
+        }
+        .hero-title {
+            margin: .9rem 0 .75rem; color: var(--ink);
+            font: 900 clamp(2.6rem, 5.2vw, 4.65rem)/.97 Arial, Helvetica, sans-serif;
+            letter-spacing: -.075em;
+        }
+        .hero-title em {
+            font-family: Georgia, serif; font-weight: 500;
+            letter-spacing: -.07em; color: #667e35;
+        }
+        .hero-description {
+            max-width: 31rem; color: #565b52;
+            font: 400 1rem/1.65 Arial, Helvetica, sans-serif;
+        }
+        .hero-art {
+            position: relative; min-height: 270px; margin: 2.6rem 0 1.8rem;
+            overflow: hidden; border-radius: 12px; background: var(--acid);
+            isolation: isolate;
+        }
+        .hero-art::before {
+            content: ""; position: absolute; inset: 0; z-index: -1;
+            background-image: linear-gradient(rgba(23,25,22,.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(23,25,22,.08) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        .art-ring {
+            position: absolute; width: 210px; height: 210px; border: 1px solid rgba(23,25,22,.35);
+            border-radius: 50%; left: 50%; top: 52%; transform: translate(-50%,-50%);
+        }
+        .art-ring.inner { width: 150px; height: 150px; border-style: dashed; }
+        .art-orb {
+            position: absolute; display: grid; place-items: center; width: 88px; height: 88px;
+            border: 1px solid var(--ink); border-radius: 50%; color: var(--ink);
+            font: 800 .63rem/1.2 monospace; letter-spacing: .08em; text-align: center;
+        }
+        .art-orb.one { left: calc(50% - 104px); top: 38px; background: var(--violet); }
+        .art-orb.two { left: calc(50% + 15px); bottom: 31px; background: var(--orange); }
+        .art-plus {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(9deg);
+            color: var(--ink); font: 400 2.6rem/1 Georgia, serif;
+        }
+        .art-caption, .art-index {
+            position: absolute; color: var(--ink); font: 700 .58rem/1.2 monospace;
+            letter-spacing: .12em; text-transform: uppercase;
+        }
+        .art-caption { left: 1rem; top: 1rem; max-width: 8rem; }
+        .art-index { right: 1rem; bottom: 1rem; }
+        .art-note {
+            position: absolute; right: 1rem; top: 1rem; color: rgba(23,25,22,.72);
+            font: 600 .56rem/1.5 monospace; letter-spacing: .06em; text-align: right;
+        }
+        .divider { height: 1px; margin: 1.2rem 0 1.6rem; background: var(--line); }
+        .section-heading {
+            display: flex; align-items: baseline; justify-content: space-between;
+            gap: 1rem; margin-bottom: .15rem;
+        }
+        .section-title {
+            margin: .15rem 0 .5rem; color: var(--ink);
+            font: 800 1.6rem/1.1 Arial, sans-serif; letter-spacing: -.055em;
+        }
+        .section-aside {
+            color: var(--muted); font: 500 .67rem/1.5 monospace; text-align: right;
+        }
+        [data-testid="stTextInput"] label, [data-testid="stSelectbox"] label {
+            color: #41463d !important; font: 700 .66rem/1.3 monospace !important;
+            letter-spacing: .1em; text-transform: uppercase;
+        }
+        [data-testid="stTextInput"] input {
+            min-height: 3rem; border: 1px solid #c9c9bd; border-radius: 7px;
+            background: #fffefa; color: var(--ink); font-size: .96rem;
+        }
+        [data-testid="stTextInput"] input:focus {
+            border-color: #687e36; box-shadow: 0 0 0 1px #687e36;
+        }
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+            min-height: 2.85rem; border-color: #c9c9bd; border-radius: 7px;
+            background: #fffefa;
+        }
+        [data-testid="stForm"] { border: 0; padding: 0; }
+        [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
+            min-height: 2.8rem; border: 1px solid var(--ink); border-radius: 7px;
+            background: transparent; color: var(--ink); font: 700 .68rem/1.2 monospace;
+            letter-spacing: .08em; transition: transform .16s ease, box-shadow .16s ease;
+        }
+        [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
+            border-color: var(--ink); background: #fffefa; color: var(--ink);
+            box-shadow: 3px 3px 0 var(--ink); transform: translate(-2px,-2px);
+        }
+        [data-testid="stFormSubmitButton"] button {
+            min-height: 3rem; border: 1px solid var(--ink); border-radius: 7px;
+            background: var(--ink); color: var(--acid);
+            font: 800 .72rem/1.2 monospace; letter-spacing: .1em;
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+        [data-testid="stFormSubmitButton"] button:hover {
+            border-color: var(--ink); background: #292d26; color: var(--acid);
+            box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
+        }
+        .concept-card {
+            position: relative; overflow: hidden; margin: .65rem 0 1rem;
+            padding: clamp(1.35rem, 3.5vw, 2.7rem); border: 1px solid var(--ink);
+            border-radius: 10px; background: #fffefa;
+        }
+        .concept-card::after {
+            content: ""; position: absolute; width: 190px; height: 190px; right: -85px; top: -95px;
+            border: 1px solid rgba(23,25,22,.12); border-radius: 50%;
+            box-shadow: 0 0 0 18px rgba(23,25,22,.025), 0 0 0 38px rgba(23,25,22,.02);
+        }
+        .concept-meta {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: .5rem; color: #667e35; font: 700 .64rem/1.2 monospace;
+            letter-spacing: .12em; text-transform: uppercase;
+        }
+        .concept-title {
+            position: relative; z-index: 1; margin: 1rem 0 .15rem; color: var(--ink);
+            font: 900 clamp(2rem, 4.5vw, 3.55rem)/.98 Arial, sans-serif;
+            letter-spacing: -.075em;
+        }
+        .concept-tagline {
+            margin: .55rem 0 1.5rem; color: #5c6258;
+            font: italic 1.1rem/1.4 Georgia, serif;
+        }
+        .concept-copy {
+            max-width: 47rem; margin: 0; color: #252820;
+            font: 400 1.02rem/1.65 Arial, sans-serif;
+        }
+        .ingredient-row { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.55rem; }
+        .ingredient {
+            padding: .4rem .65rem; border: 1px solid #d5d6cb; border-radius: 99px;
+            color: #42473e; background: #f8f7f1;
+            font: 600 .65rem/1.2 monospace;
+        }
+        .ingredient strong { color: #687e36; font-weight: 800; }
+        .mini-card {
+            height: 100%; min-height: 132px; padding: 1rem 1rem 1.05rem;
+            border: 1px solid var(--line); border-radius: 8px; background: rgba(255,254,250,.7);
+        }
+        .mini-number {
+            color: #718642; font: 700 .63rem/1 monospace; letter-spacing: .1em;
+        }
+        .mini-title {
+            margin: .75rem 0 .45rem; color: var(--ink);
+            font: 800 .95rem/1.2 Arial, sans-serif; letter-spacing: -.025em;
+        }
+        .mini-copy { color: #62675e; font: 400 .8rem/1.5 Arial, sans-serif; }
+        .feature-grid, .build-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem;
+        }
+        .build-card {
+            height: 100%; min-height: 105px; padding: .9rem 1rem;
+            border-left: 2px solid #a3bf5d; background: #eeede5;
+        }
+        .build-copy { color: #2e322a; font: 500 .78rem/1.5 Arial, sans-serif; }
+        .callout {
+            padding: 1rem 1.15rem; border: 1px dashed #b6b7aa; border-radius: 8px;
+            background: rgba(255,254,250,.45); color: #4a5045;
+            font: 400 .8rem/1.55 Arial, sans-serif;
+        }
+        .callout strong {
+            color: var(--ink); font: 700 .64rem/1.4 monospace;
+            letter-spacing: .1em; text-transform: uppercase;
+        }
+        .footer-note {
+            display: flex; justify-content: space-between; gap: 1rem;
+            padding-top: 1.1rem; border-top: 1px solid var(--line);
+            color: #6a6e65; font: 500 .62rem/1.5 monospace;
+        }
+        @media (max-width: 700px) {
+            [data-testid="stMainBlockContainer"] { padding: 1.2rem 1rem 3rem; }
+            .hero-copy { padding-top: 1.5rem; }
+            .hero-art { min-height: 230px; margin-top: .3rem; }
+            .top-stamp { font-size: .56rem; }
+            .section-heading { align-items: flex-start; }
+            .section-aside { max-width: 8rem; }
+            .feature-grid, .build-grid { grid-template-columns: 1fr; }
+            .footer-note { flex-direction: column; gap: .2rem; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_concept(concept: dict[str, Any]) -> None:
+    st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="section-heading">
+            <div>
+                <div class="section-kicker">THE COLLISION REPORT</div>
+                <div class="section-title">Meet your new what-if.</div>
+            </div>
+            <div class="section-aside">A concept, a demo, a way in.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    features_html = "".join(
+        f'<div class="mini-card"><div class="mini-number">MOVE / {index:02d}</div>'
+        f'<div class="mini-title">{_escape(title)}</div>'
+        f'<div class="mini-copy">{_escape(description)}</div></div>'
+        for index, (title, description) in enumerate(concept["features"], start=1)
+    )
+    build_html = "".join(
+        f'<div class="build-card"><div class="mini-number">BUILD / {index:02d}</div>'
+        f'<div class="build-copy">{_escape(step)}</div></div>'
+        for index, step in enumerate(concept["build"], start=1)
+    )
+    demo_html = "".join(
+        f'<div class="build-card"><div class="mini-number">DEMO / {index:02d}</div>'
+        f'<div class="build-copy">{_escape(step)}</div></div>'
+        for index, step in enumerate(concept["demo"], start=1)
+    )
+
+    st.markdown(
+        f"""
+        <article class="concept-card">
+            <div class="concept-meta">
+                <span>FUSION / {concept["id"]}</span>
+                <span>{_escape(concept["scope"])}</span>
+            </div>
+            <h2 class="concept-title">{_escape(concept["name"])}</h2>
+            <p class="concept-tagline">{_escape(concept["tagline"])}</p>
+            <p class="concept-copy">{_escape(concept["shape"])}</p>
+            <div class="ingredient-row">
+                <span class="ingredient"><strong>SPARK</strong> &nbsp;{_escape(concept["spark"])}</span>
+                <span class="ingredient"><strong>FRICTION</strong> &nbsp;{_escape(concept["friction"])}</span>
+                <span class="ingredient"><strong>VIBE</strong> &nbsp;{_escape(concept["vibe"])}</span>
+            </div>
+        </article>
+        <div class="section-kicker" style="margin:1.55rem 0 .7rem">THREE USEFUL MOVES</div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        f'<div class="feature-grid">{features_html}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+        <div class="section-heading" style="margin-top:2rem">
+            <div>
+                <div class="section-kicker">MAKE IT REAL</div>
+                <div class="section-title">Your first little build.</div>
+            </div>
+            <div class="section-aside">Start small. Make it feel real.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        f'<div class="build-grid">{build_html}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+        <div class="section-kicker" style="margin:1.7rem 0 .7rem">THE 30-SECOND DEMO</div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        f'<div class="build-grid">{demo_html}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        f'<div class="callout" style="margin-top:1rem"><strong>Design instinct /</strong> &nbsp;{_escape(concept["vibe_note"])}</div>',
+        unsafe_allow_html=True,
+    )
+    col_copy, col_download = st.columns([1.7, 1], vertical_alignment="center")
+    with col_copy:
+        st.markdown(
+            '<div class="section-aside" style="text-align:left">Take the idea out of the studio and into your next build.</div>',
+            unsafe_allow_html=True,
+        )
+    with col_download:
+        safe_name = re.sub(r"[^a-z0-9]+", "-", concept["name"].lower()).strip("-")
+        st.download_button(
+            "DOWNLOAD THE BUILD CARD",
+            data=blueprint_markdown(concept),
+            file_name=f"{safe_name or 'fusion'}-build-card.md",
+            mime="text/markdown",
+            use_container_width=True,
+        )
+
+
+def run() -> None:
+    st.set_page_config(
+        page_title="Mixlab — Idea Collision Studio",
+        page_icon="✳",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    _styles()
+
+    st.markdown(
+        """
+        <div class="brand-row">
+            <div class="brand-lockup">
+                <div class="brand-mark">+</div>
+                <div>
+                    <div class="brand-name">MIXLAB</div>
+                    <div class="brand-sub">Idea collision studio</div>
+                </div>
+            </div>
+            <div class="top-stamp">OPEN STUDIO&nbsp; / &nbsp;NO. 001<br>MAKE A GOOD WHAT-IF</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    hero_left, hero_right = st.columns([1.15, 0.85], gap="large", vertical_alignment="center")
+    with hero_left:
+        st.markdown(
+            """
+            <div class="hero-copy">
+                <div class="eyebrow">A LITTLE CREATIVE FRICTION, PLEASE</div>
+                <h1 class="hero-title">Two things.<br>One <em>new thing.</em></h1>
+                <div class="hero-description">
+                    Bring one thing you love and one everyday snag.
+                    Mix them into a small, strange, surprisingly buildable idea.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with hero_right:
+        st.markdown(
+            """
+            <div class="hero-art">
+                <div class="art-caption">The good stuff<br>happens between.</div>
+                <div class="art-note">NO BAD IDEAS.<br>JUST UNEXPECTED<br>PAIRINGS.</div>
+                <div class="art-ring"></div><div class="art-ring inner"></div>
+                <div class="art-orb one">A THING<br>YOU LOVE</div>
+                <div class="art-orb two">A THING<br>TO FIX</div>
+                <div class="art-plus">+</div>
+                <div class="art-index">MIX / 001</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.markdown(
+        """
+        <div class="divider"></div>
+        <div class="section-heading">
+            <div>
+                <div class="section-kicker">STEP 01 / BRING YOUR INGREDIENTS</div>
+                <div class="section-title">Start with a good mismatch.</div>
+            </div>
+            <div class="section-aside">No perfect answers.<br>That is the whole point.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.form("fusion_form", border=False):
+        ingredient_left, ingredient_right = st.columns(2, gap="large")
+        with ingredient_left:
+            spark = st.text_input(
+                "THE SPARK — SOMETHING YOU LOVE",
+                value=DEFAULT_SPARK,
+                max_chars=64,
+                help="A hobby, a tiny joy, a thing you never get tired of.",
+            )
+        with ingredient_right:
+            friction = st.text_input(
+                "THE FRICTION — SOMETHING TO FIX",
+                value=DEFAULT_FRICTION,
+                max_chars=64,
+                help="A small everyday snag, not a giant world problem.",
+            )
+        option_left, option_middle, option_right = st.columns([1, 1, 1.15], gap="large")
+        with option_left:
+            vibe = st.selectbox("THE VIBE", VIBES, index=0)
+        with option_middle:
+            scope = st.selectbox("BUILD APPETITE", SCOPES, index=0)
+        with option_right:
+            st.markdown("<div style='height:1.65rem'></div>", unsafe_allow_html=True)
+            submitted = st.form_submit_button(
+                "MIX THE IDEAS  ↗",
+                type="primary",
+                use_container_width=True,
+            )
+
+    if submitted:
+        try:
+            st.session_state["concept"] = make_concept(spark, friction, vibe, scope)
+        except ValueError as error:
+            st.error(str(error))
+
+    concept = st.session_state.get("concept")
+    if concept is None:
+        concept = make_concept(DEFAULT_SPARK, DEFAULT_FRICTION)
+    _render_concept(concept)
+
+    st.markdown(
+        """
+        <div class="divider" style="margin-top:2rem"></div>
+        <div class="footer-note">
+            <span>MADE FOR PEOPLE WHO LIKE A GOOD MISMATCH.</span>
+            <span>LOCAL RECIPE ENGINE &nbsp;·&nbsp; NO ACCOUNT OR API KEY</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+if __name__ == "__main__":
+    run()
