@@ -147,6 +147,8 @@ def make_concept(
     clean_friction = _clean(friction)
     if not clean_spark or not clean_friction:
         raise ValueError("Both ingredients need a little something in them.")
+    if len(clean_spark) > 64 or len(clean_friction) > 64:
+        raise ValueError("Keep each ingredient to 64 characters or fewer.")
     if vibe not in VIBES or scope not in SCOPES:
         raise ValueError("Choose a vibe and build scope from the available options.")
 
@@ -317,11 +319,14 @@ def _styles() -> None:
         [data-testid="stTextInput"] input:focus {
             border-color: #687e36; box-shadow: 0 0 0 1px #687e36;
         }
+        [data-testid="stCaptionContainer"] p {
+            margin-top: -.15rem; color: #707469;
+            font: 400 .72rem/1.45 Arial, sans-serif;
+        }
         [data-testid="stSelectbox"] [data-baseweb="select"] > div {
             min-height: 2.85rem; border-color: #c9c9bd; border-radius: 7px;
             background: #fffefa;
         }
-        [data-testid="stForm"] { border: 0; padding: 0; }
         [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
             min-height: 2.8rem; border: 1px solid var(--ink); border-radius: 7px;
             background: transparent; color: var(--ink); font: 700 .68rem/1.2 monospace;
@@ -331,13 +336,13 @@ def _styles() -> None:
             border-color: var(--ink); background: #fffefa; color: var(--ink);
             box-shadow: 3px 3px 0 var(--ink); transform: translate(-2px,-2px);
         }
-        [data-testid="stFormSubmitButton"] button {
+        [data-testid="stButton"] button[data-testid="stBaseButton-primary"] {
             min-height: 3rem; border: 1px solid var(--ink); border-radius: 7px;
             background: var(--ink); color: var(--acid);
             font: 800 .72rem/1.2 monospace; letter-spacing: .1em;
             transition: transform .16s ease, box-shadow .16s ease;
         }
-        [data-testid="stFormSubmitButton"] button:hover {
+        [data-testid="stButton"] button[data-testid="stBaseButton-primary"]:hover {
             border-color: var(--ink); background: #292d26; color: var(--acid);
             box-shadow: 4px 4px 0 var(--violet); transform: translate(-2px,-2px);
         }
@@ -599,34 +604,37 @@ def run() -> None:
         unsafe_allow_html=True,
     )
 
-    with st.form("fusion_form", border=False):
-        ingredient_left, ingredient_right = st.columns(2, gap="large")
-        with ingredient_left:
-            spark = st.text_input(
-                "THE SPARK — SOMETHING YOU LOVE",
-                value=DEFAULT_SPARK,
-                max_chars=64,
-                help="A hobby, a tiny joy, a thing you never get tired of.",
-            )
-        with ingredient_right:
-            friction = st.text_input(
-                "THE FRICTION — SOMETHING TO FIX",
-                value=DEFAULT_FRICTION,
-                max_chars=64,
-                help="A small everyday snag, not a giant world problem.",
-            )
-        option_left, option_middle, option_right = st.columns([1, 1, 1.15], gap="large")
-        with option_left:
-            vibe = st.selectbox("THE VIBE", VIBES, index=0)
-        with option_middle:
-            scope = st.selectbox("BUILD APPETITE", SCOPES, index=0)
-        with option_right:
-            st.markdown("<div style='height:1.65rem'></div>", unsafe_allow_html=True)
-            submitted = st.form_submit_button(
-                "MIX THE IDEAS  ↗",
-                type="primary",
-                use_container_width=True,
-            )
+    ingredient_left, ingredient_right = st.columns(2, gap="large")
+    with ingredient_left:
+        spark = st.text_input(
+            "01 / YOUR SPARK",
+            value=DEFAULT_SPARK,
+            placeholder="e.g. tiny rituals",
+            key="spark_input",
+        )
+        st.caption("A hobby, tiny joy, or thing you keep coming back to.")
+    with ingredient_right:
+        friction = st.text_input(
+            "02 / YOUR EVERYDAY SNAG",
+            value=DEFAULT_FRICTION,
+            placeholder="e.g. lonely commutes",
+            key="friction_input",
+        )
+        st.caption("A small everyday problem you'd like to make easier.")
+
+    option_left, option_middle, option_right = st.columns([1, 1, 1.15], gap="large")
+    with option_left:
+        vibe = st.selectbox("THE VIBE", VIBES, index=0, key="vibe_input")
+    with option_middle:
+        scope = st.selectbox("BUILD APPETITE", SCOPES, index=0, key="scope_input")
+    with option_right:
+        st.markdown("<div style='height:1.65rem'></div>", unsafe_allow_html=True)
+        submitted = st.button(
+            "MIX THE IDEAS  ↗",
+            type="primary",
+            use_container_width=True,
+            key="mix_ideas",
+        )
 
     if submitted:
         try:

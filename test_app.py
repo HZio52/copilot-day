@@ -36,6 +36,10 @@ class MakeConceptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_concept("   ", DEFAULT_FRICTION)
 
+    def test_ingredients_longer_than_64_characters_are_rejected(self):
+        with self.assertRaises(ValueError):
+            make_concept("x" * 65, DEFAULT_FRICTION)
+
     def test_invalid_options_are_rejected(self):
         with self.assertRaises(ValueError):
             make_concept(DEFAULT_SPARK, DEFAULT_FRICTION, scope="Sometime")
