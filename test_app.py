@@ -27,9 +27,9 @@ class MakeConceptTests(unittest.TestCase):
 
         self.assertEqual(concept["scope"], "Big vision")
         self.assertEqual(concept["build"], (
-            "A thoughtful onboarding and personal profile",
-            "A flexible library of community contributions",
-            "A privacy-first feedback loop for what works",
+            ("Design the first-time journey", "Help each person understand where to begin."),
+            ("Grow a useful library", "Make community contributions easy to explore."),
+            ("Close the feedback loop", "Learn what helps while minimizing personal data."),
         ))
 
     def test_empty_ingredients_are_rejected(self):
@@ -51,7 +51,8 @@ class MakeConceptTests(unittest.TestCase):
 
         self.assertIn(f"# {concept['name']}", blueprint)
         self.assertIn("## The 30-second demo", blueprint)
-        self.assertIn("- [ ]", blueprint)
+        first_title, first_description = concept["build"][0]
+        self.assertIn(f"- [ ] **{first_title}:** {first_description}", blueprint)
 
 
 if __name__ == "__main__":

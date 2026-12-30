@@ -109,19 +109,19 @@ CONCEPTS: tuple[dict[str, Any], ...] = (
 
 BUILD_PLANS = {
     "Weekend": (
-        "One screen to capture a moment",
-        "A short list of three useful examples",
-        "A shareable result card",
+        ("Make the core interaction", "Build one focused screen to try the main idea."),
+        ("Add sample content", "Three examples make the first visit feel real."),
+        ("Give it a shareable finish", "Let someone show their result to a friend."),
     ),
     "Two-week sprint": (
-        "A focused capture flow with saved entries",
-        "A simple filter for the moments that matter",
-        "A small test with five real people",
+        ("Build the first complete flow", "Take someone from their first action to a useful result."),
+        ("Make results easy to revisit", "Add one simple way to browse or filter."),
+        ("Test with five people", "Watch for rough edges, then improve the flow."),
     ),
     "Big vision": (
-        "A thoughtful onboarding and personal profile",
-        "A flexible library of community contributions",
-        "A privacy-first feedback loop for what works",
+        ("Design the first-time journey", "Help each person understand where to begin."),
+        ("Grow a useful library", "Make community contributions easy to explore."),
+        ("Close the feedback loop", "Learn what helps while minimizing personal data."),
     ),
 }
 
@@ -182,7 +182,10 @@ def blueprint_markdown(concept: dict[str, Any]) -> str:
     demo_lines = "\n".join(
         f"{index}. {step}" for index, step in enumerate(concept["demo"], start=1)
     )
-    build_lines = "\n".join(f"- [ ] {step}" for step in concept["build"])
+    build_lines = "\n".join(
+        f"- [ ] **{title}:** {description}"
+        for title, description in concept["build"]
+    )
     return (
         f"# {concept['name']}\n\n"
         f"> {concept['tagline']}\n\n"
@@ -393,14 +396,43 @@ def _styles() -> None:
             font: 800 .95rem/1.2 Arial, sans-serif; letter-spacing: -.025em;
         }
         .mini-copy { color: #62675e; font: 400 .8rem/1.5 Arial, sans-serif; }
-        .feature-grid, .build-grid {
+        .feature-grid, .plan-grid, .demo-board {
             display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem;
         }
-        .build-card {
-            height: 100%; min-height: 105px; padding: .9rem 1rem;
-            border-left: 2px solid #a3bf5d; background: #eeede5;
+        .plan-card {
+            min-height: 170px; padding: 1rem 1.05rem;
+            border: 1px solid var(--line); border-radius: 9px; background: #fffefa;
         }
-        .build-copy { color: #2e322a; font: 500 .78rem/1.5 Arial, sans-serif; }
+        .plan-card-top, .demo-step-top {
+            display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+        }
+        .plan-number, .demo-index {
+            display: grid; place-items: center; width: 2rem; height: 2rem;
+            border-radius: 50%; background: var(--acid); color: var(--ink);
+            font: 800 .7rem/1 monospace;
+        }
+        .plan-stage, .demo-stage {
+            color: #6b7f3b; font: 700 .6rem/1.2 monospace;
+            letter-spacing: .1em; text-transform: uppercase;
+        }
+        .plan-title {
+            margin: 1rem 0 .35rem; color: var(--ink);
+            font: 800 1rem/1.2 Arial, sans-serif; letter-spacing: -.03em;
+        }
+        .plan-copy { color: #62675e; font: 400 .8rem/1.5 Arial, sans-serif; }
+        .demo-board {
+            padding: 1rem; border-radius: 10px; background: var(--ink);
+        }
+        .demo-step {
+            min-height: 132px; padding: .9rem;
+            border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
+            background: rgba(255,255,255,.045);
+        }
+        .demo-stage { color: var(--acid); }
+        .demo-copy {
+            margin: .8rem 0 0; color: #f5f3ed;
+            font: 400 .82rem/1.5 Arial, sans-serif;
+        }
         .callout {
             padding: 1rem 1.15rem; border: 1px dashed #b6b7aa; border-radius: 8px;
             background: rgba(255,254,250,.45); color: #4a5045;
@@ -422,7 +454,9 @@ def _styles() -> None:
             .top-stamp { font-size: .56rem; }
             .section-heading { align-items: flex-start; }
             .section-aside { max-width: 8rem; }
-            .feature-grid, .build-grid { grid-template-columns: 1fr; }
+            .feature-grid, .plan-grid, .demo-board { grid-template-columns: 1fr; }
+            .plan-card, .demo-step { min-height: 0; }
+            .demo-board { padding: .7rem; }
             .footer-note { flex-direction: column; gap: .2rem; }
         }
         </style>
@@ -452,14 +486,21 @@ def _render_concept(concept: dict[str, Any]) -> None:
         f'<div class="mini-copy">{_escape(description)}</div></div>'
         for index, (title, description) in enumerate(concept["features"], start=1)
     )
+    plan_stages = ("FIRST SLICE", "ADD NEXT", "TEST IT")
     build_html = "".join(
-        f'<div class="build-card"><div class="mini-number">BUILD / {index:02d}</div>'
-        f'<div class="build-copy">{_escape(step)}</div></div>'
-        for index, step in enumerate(concept["build"], start=1)
+        f'<article class="plan-card"><div class="plan-card-top">'
+        f'<span class="plan-number">{index:02d}</span>'
+        f'<span class="plan-stage">{plan_stages[index - 1]}</span></div>'
+        f'<h3 class="plan-title">{_escape(title)}</h3>'
+        f'<div class="plan-copy">{_escape(description)}</div></article>'
+        for index, (title, description) in enumerate(concept["build"], start=1)
     )
+    demo_stages = ("START", "TRY", "RESULT")
     demo_html = "".join(
-        f'<div class="build-card"><div class="mini-number">DEMO / {index:02d}</div>'
-        f'<div class="build-copy">{_escape(step)}</div></div>'
+        f'<article class="demo-step"><div class="demo-step-top">'
+        f'<span class="demo-index">{index:02d}</span>'
+        f'<span class="demo-stage">{demo_stages[index - 1]}</span></div>'
+        f'<div class="demo-copy">{_escape(step)}</div></article>'
         for index, step in enumerate(concept["demo"], start=1)
     )
 
@@ -488,29 +529,35 @@ def _render_concept(concept: dict[str, Any]) -> None:
         unsafe_allow_html=True,
     )
     st.markdown(
-        """
+        f"""
         <div class="section-heading" style="margin-top:2rem">
             <div>
-                <div class="section-kicker">MAKE IT REAL</div>
-                <div class="section-title">Your first little build.</div>
+                <div class="section-kicker">FIRST BUILD / {_escape(concept["scope"])}</div>
+                <h2 class="section-title">Your first build, in three steps.</h2>
             </div>
-            <div class="section-aside">Start small. Make it feel real.</div>
+            <div class="section-aside">A small version<br>you can test.</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
     st.markdown(
-        f'<div class="build-grid">{build_html}</div>',
+        f'<div class="plan-grid">{build_html}</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
         """
-        <div class="section-kicker" style="margin:1.7rem 0 .7rem">THE 30-SECOND DEMO</div>
+        <div class="section-heading" style="margin-top:2rem">
+            <div>
+                <div class="section-kicker">SHOW THE IDEA</div>
+                <h2 class="section-title">A 30-second walkthrough.</h2>
+            </div>
+            <div class="section-aside">START&nbsp; → &nbsp;TRY&nbsp; → &nbsp;RESULT</div>
+        </div>
         """,
         unsafe_allow_html=True,
     )
     st.markdown(
-        f'<div class="build-grid">{demo_html}</div>',
+        f'<div class="demo-board">{demo_html}</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
